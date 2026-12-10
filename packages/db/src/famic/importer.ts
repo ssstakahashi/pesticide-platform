@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { and, getTableColumns, inArray, sql, TransactionRollbackError, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Database } from '../client';
@@ -12,6 +11,8 @@ import {
   agrUsagePests,
   agrUsageRules,
 } from '../schema';
+import { dedupeUsageRules } from './identity';
+import { persistFamicImport, type FamicImportRecordInput } from './import-record';
 import { parseCount, parseCropName, parseDilution, parsePhiDays } from './parse';
 import type { CropNode, FamicDataset, IngredientMeta } from './types';
 
@@ -23,6 +24,8 @@ export type ImportOptions = {
   /** データセットに存在しない（失効した）登録番号を削除する */
   expire?: boolean;
   dryRun?: boolean;
+  /** 本適用のときだけ渡す。dry-run では渡さない（渡してもロールバックされる） */
+  importRecord?: FamicImportRecordInput;
   log?: (message: string) => void;
 };
 
@@ -42,12 +45,6 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
-}
-
-/** 同じ入力行から常に同じIDを得るための決定的UUID（差分Upsert用） */
-function deterministicUuid(input: string): string {
-  const h = createHash('sha1').update(input).digest('hex');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 /** ON CONFLICT DO UPDATE SET col = excluded.col をまとめて生成する */
@@ -132,9 +129,10 @@ export async function importFamicDataset(
     throw new Error('取り込む農薬データが0件です（CSVの列名・文字コードを確認してください）');
 
   const knownRegNumbers = new Set(regNumbers);
-  const usageRules = dataset.usageRules.filter((r) => knownRegNumbers.has(r.registrationNumber));
-  const skipped = dataset.usageRules.length - usageRules.length;
-  if (skipped > 0) log(`基本部に存在しない登録番号の適用行を ${skipped} 件スキップしました`);
+  const preparedUsage = dedupeUsageRules(dataset.usageRules, knownRegNumbers);
+  if (preparedUsage.skipped > 0) {
+    log(`基本部に存在しない登録番号の適用行を ${preparedUsage.skipped} 件スキップしました`);
+  }
 
   let summary: ImportSummary | undefined;
   try {
@@ -186,7 +184,11 @@ export async function importFamicDataset(
       }
 
       // 作物（階層マスタにない作物は未分類として追加）
-      const parsedRules = usageRules.map((rule) => ({ rule, crop: parseCropName(rule.rawCropName) }));
+      const parsedRules = preparedUsage.rules.map(({ id, rule }) => ({
+        id,
+        rule,
+        crop: parseCropName(rule.rawCropName),
+      }));
       const cropNames = parsedRules.flatMap(({ crop }) => [crop.name, ...crop.excludedNames]);
       const existingCrops = await cropIdMap(tx, cropNames);
       const unclassifiedCrops = [...new Set(cropNames)].filter((n) => !existingCrops.has(n));
@@ -206,58 +208,38 @@ export async function importFamicDataset(
       );
 
       // 適用部（行内容から決定的IDを作り、消えた行は削除・残った行は更新）
-      const seen = new Set<string>();
-      const ruleRows = parsedRules
-        .map(({ rule, crop }) => {
-          const id = deterministicUuid(
-            JSON.stringify([
-              rule.registrationNumber,
-              rule.rawCropName,
-              rule.pests,
-              rule.applicationPlace,
-              rule.purpose,
-              rule.applicationMethod,
-              rule.dilutionText,
-              rule.usageTimingText,
-              rule.zoneName,
-              rule.soilType,
-              rule.appliedPesticideName,
-            ]),
-          );
-          if (seen.has(id)) return null;
-          seen.add(id);
-          const dilution = parseDilution(rule.dilutionText);
-          return {
-            rule,
-            values: {
-              id,
-              registrationNumber: rule.registrationNumber,
-              cropId: cropIds.get(crop.name)!,
-              rawCropName: rule.rawCropName,
-              cropCondition: crop.condition,
-              excludedCropNames: crop.excludedNames.length ? crop.excludedNames : null,
-              excludedCropIds: crop.excludedNames.length ? crop.excludedNames.map((n) => cropIds.get(n)!) : null,
-              applicationPlace: rule.applicationPlace,
-              purpose: rule.purpose,
-              applicationMethod: rule.applicationMethod,
-              dilutionText: rule.dilutionText,
-              dilutionMin: dilution.min,
-              dilutionMax: dilution.max,
-              dilutionUnit: dilution.unit,
-              liquidAmount: rule.liquidAmount,
-              usageTimingText: rule.usageTimingText,
-              phiDays: parsePhiDays(rule.usageTimingText),
-              maxApplicationsText: rule.maxApplicationsText,
-              maxApplicationsCount: parseCount(rule.maxApplicationsText),
-              fumigationTime: rule.fumigationTime,
-              fumigationTemperature: rule.fumigationTemperature,
-              soilType: rule.soilType,
-              zoneName: rule.zoneName,
-              appliedPesticideName: rule.appliedPesticideName,
-            },
-          };
-        })
-        .filter((r) => r !== null);
+      const ruleRows = parsedRules.map(({ id, rule, crop }) => {
+        const dilution = parseDilution(rule.dilutionText);
+        return {
+          rule,
+          values: {
+            id,
+            registrationNumber: rule.registrationNumber,
+            cropId: cropIds.get(crop.name)!,
+            rawCropName: rule.rawCropName,
+            cropCondition: crop.condition,
+            excludedCropNames: crop.excludedNames.length ? crop.excludedNames : null,
+            excludedCropIds: crop.excludedNames.length ? crop.excludedNames.map((n) => cropIds.get(n)!) : null,
+            applicationPlace: rule.applicationPlace,
+            purpose: rule.purpose,
+            applicationMethod: rule.applicationMethod,
+            dilutionText: rule.dilutionText,
+            dilutionMin: dilution.min,
+            dilutionMax: dilution.max,
+            dilutionUnit: dilution.unit,
+            liquidAmount: rule.liquidAmount,
+            usageTimingText: rule.usageTimingText,
+            phiDays: parsePhiDays(rule.usageTimingText),
+            maxApplicationsText: rule.maxApplicationsText,
+            maxApplicationsCount: parseCount(rule.maxApplicationsText),
+            fumigationTime: rule.fumigationTime,
+            fumigationTemperature: rule.fumigationTemperature,
+            soilType: rule.soilType,
+            zoneName: rule.zoneName,
+            appliedPesticideName: rule.appliedPesticideName,
+          },
+        };
+      });
 
       const ruleIds = ruleRows.map((r) => r.values.id);
       for (const part of chunks(regNumbers)) {
@@ -339,6 +321,8 @@ export async function importFamicDataset(
         missingRegistrationNumbers: missing,
         expired,
       };
+
+      if (options.importRecord) await persistFamicImport(tx, options.importRecord);
 
       if (options.dryRun) {
         log('dry-run のためロールバックします');

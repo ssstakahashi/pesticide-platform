@@ -1151,6 +1151,429 @@
           "registrationNumber"
         ]
       },
+      "ContentVerificationSummary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "verified": {
+            "type": "integer",
+            "description": "失効していない照合がすべて一致の農薬"
+          },
+          "mismatched": {
+            "type": "integer",
+            "description": "失効していない不一致が1件でもある農薬"
+          },
+          "needsReview": {
+            "type": "integer",
+            "description": "不一致はなく、要確認が1件でもある農薬"
+          },
+          "unchecked": {
+            "type": "integer",
+            "description": "有効な照合記録が無い農薬。失効だけが残っているものも含む"
+          },
+          "staleRecords": {
+            "type": "integer",
+            "description": "後の FAMIC 取り込みで失効した照合記録の件数"
+          }
+        },
+        "required": [
+          "total",
+          "verified",
+          "mismatched",
+          "needsReview",
+          "unchecked",
+          "staleRecords"
+        ]
+      },
+      "ContentVerificationListResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentVerificationRecord"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
+      "ContentVerificationRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "pesticideName": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ContentCheckScope"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ContentCheckResult"
+          },
+          "famicImportId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedBy": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "staleAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staleImportId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "registrationNumber",
+          "pesticideName",
+          "scope",
+          "result",
+          "famicImportId",
+          "sourceUrl",
+          "sourceSha256",
+          "note",
+          "checkedBy",
+          "checkedAt",
+          "staleAt",
+          "staleImportId"
+        ]
+      },
+      "ContentCheckScope": {
+        "type": "string",
+        "enum": [
+          "registration",
+          "usage_rules",
+          "official_material"
+        ],
+        "description": "registration=登録情報, usage_rules=適用・使用方法, official_material=公式資料"
+      },
+      "ContentCheckResult": {
+        "type": "string",
+        "enum": [
+          "match",
+          "mismatch",
+          "needs_review"
+        ],
+        "description": "match=一致, mismatch=不一致, needs_review=要確認"
+      },
+      "ContentVerificationCreate": {
+        "type": "object",
+        "properties": {
+          "registrationNumber": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "example": "22583"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ContentCheckScope"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ContentCheckResult"
+          },
+          "famicImportId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "format": "uri"
+          },
+          "sourceSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "registrationNumber",
+          "scope",
+          "result"
+        ]
+      },
+      "PipelineHealth": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string"
+          },
+          "collector": {
+            "type": "object",
+            "properties": {
+              "lastRunAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dueJobs": {
+                "type": "integer"
+              },
+              "failingJobs": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "lastRunAt",
+              "dueJobs",
+              "failingJobs"
+            ]
+          },
+          "review": {
+            "type": "object",
+            "properties": {
+              "pendingCount": {
+                "type": "integer"
+              },
+              "oldestPendingAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "oldestPendingAgeSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "pendingCount",
+              "oldestPendingAt",
+              "oldestPendingAgeSeconds"
+            ]
+          },
+          "unverifiedOfficialPages": {
+            "type": "integer",
+            "description": "公式ページが無く探索も未了の農薬数。一覧APIの20件上限は掛けない"
+          },
+          "famic": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "importedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sourceDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fileName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "importedAt",
+              "sourceDate",
+              "fileName"
+            ]
+          },
+          "verification": {
+            "$ref": "#/components/schemas/ContentVerificationSummary"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "collector",
+          "review",
+          "unverifiedOfficialPages",
+          "famic",
+          "verification"
+        ]
+      },
+      "FamicDataset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ファイル名から読めた FAMIC データの時点。無ければ null"
+          },
+          "fetchedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "sourceDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "sha256",
+                "sourceDate"
+              ]
+            }
+          },
+          "pesticideCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "usageRuleCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "addedCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "changedCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expiredCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ファイルに無かった登録番号。--expire のときだけ削除する"
+          },
+          "expireApplied": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "sourceDate",
+          "fetchedAt",
+          "importedAt",
+          "sha256",
+          "files",
+          "pesticideCount",
+          "usageRuleCount",
+          "addedCount",
+          "changedCount",
+          "expiredCount",
+          "expireApplied"
+        ]
+      },
       "Me": {
         "type": "object",
         "properties": {
@@ -2536,6 +2959,337 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/verifications/summary": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "照合済み・不一致・未照合の農薬数",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "集計",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentVerificationSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/verifications": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "登録情報・適用・公式資料の照合記録",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$",
+              "example": "22583"
+            },
+            "required": false,
+            "name": "registrationNumber",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ContentCheckScope"
+            },
+            "required": false,
+            "description": "registration=登録情報, usage_rules=適用・使用方法, official_material=公式資料",
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ContentCheckResult"
+            },
+            "required": false,
+            "description": "match=一致, mismatch=不一致, needs_review=要確認",
+            "name": "result",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "stale",
+                "all"
+              ],
+              "default": "current",
+              "description": "current=有効のみ, stale=失効のみ, all=両方"
+            },
+            "required": false,
+            "description": "current=有効のみ, stale=失効のみ, all=両方",
+            "name": "stale",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "default": 0
+            },
+            "required": false,
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "照合記録",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentVerificationListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "照合記録を追加する",
+        "description": "後の FAMIC 取り込みでその農薬の内容が変わると、記録は失効になる。",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentVerificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "追加した照合記録",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentVerificationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "該当なし",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/health/pipeline": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "収集・照合・FAMIC 取り込みの停滞確認",
+        "description": "監視用。件数だけの JSON で、毎日のポーリングを想定している。",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "パイプラインの状態",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineHealth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "認証エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限エラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataset": {
+      "get": {
+        "tags": [
+          "dataset"
+        ],
+        "summary": "直近の FAMIC 取り込み（データの時点）",
+        "description": "認証不要。取り込みが一度も無ければ各項目は null。",
+        "responses": {
+          "200": {
+            "description": "直近の取込記録",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamicDataset"
                 }
               }
             }

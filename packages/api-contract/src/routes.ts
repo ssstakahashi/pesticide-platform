@@ -17,6 +17,13 @@ import {
   ReviewListResponseSchema,
   UnverifiedPesticidesQuerySchema,
   UnverifiedPesticidesResponseSchema,
+  ContentVerificationCreateSchema,
+  ContentVerificationListQuerySchema,
+  ContentVerificationListResponseSchema,
+  ContentVerificationRecordSchema,
+  ContentVerificationSummarySchema,
+  FamicDatasetSchema,
+  PipelineHealthSchema,
   PesticideDetailParamsSchema,
   PesticideDetailSchema,
   PesticideSearchQuerySchema,
@@ -377,6 +384,59 @@ export const verifySeasonRoute = createRoute({
   security: userSecurity,
   request: { params: IdParamsSchema, ...jsonBody(SeasonVerifyRequestSchema) },
   responses: { 200: json(VerifyResponseSchema, '判定結果'), ...userErrors, 404: json(ErrorSchema, '該当なし') },
+});
+
+export const getFamicDatasetRoute = createRoute({
+  method: 'get',
+  path: '/',
+  tags: ['dataset'],
+  summary: '直近の FAMIC 取り込み（データの時点）',
+  description: '認証不要。取り込みが一度も無ければ各項目は null。',
+  responses: { 200: json(FamicDatasetSchema, '直近の取込記録') },
+});
+
+export const listContentVerificationsRoute = createRoute({
+  method: 'get',
+  path: '/',
+  tags: ['admin'],
+  summary: '登録情報・適用・公式資料の照合記録',
+  security: adminSecurity,
+  request: { query: ContentVerificationListQuerySchema },
+  responses: { 200: json(ContentVerificationListResponseSchema, '照合記録'), ...adminErrors },
+});
+
+export const createContentVerificationRoute = createRoute({
+  method: 'post',
+  path: '/',
+  tags: ['admin'],
+  summary: '照合記録を追加する',
+  description: '後の FAMIC 取り込みでその農薬の内容が変わると、記録は失効になる。',
+  security: adminSecurity,
+  request: { body: { content: { 'application/json': { schema: ContentVerificationCreateSchema } }, required: true } },
+  responses: {
+    200: json(ContentVerificationRecordSchema, '追加した照合記録'),
+    ...adminErrors,
+    404: json(ErrorSchema, '該当なし'),
+  },
+});
+
+export const getContentVerificationSummaryRoute = createRoute({
+  method: 'get',
+  path: '/summary',
+  tags: ['admin'],
+  summary: '照合済み・不一致・未照合の農薬数',
+  security: adminSecurity,
+  responses: { 200: json(ContentVerificationSummarySchema, '集計'), ...adminErrors },
+});
+
+export const getPipelineHealthRoute = createRoute({
+  method: 'get',
+  path: '/pipeline',
+  tags: ['admin'],
+  summary: '収集・照合・FAMIC 取り込みの停滞確認',
+  description: '監視用。件数だけの JSON で、毎日のポーリングを想定している。',
+  security: adminSecurity,
+  responses: { 200: json(PipelineHealthSchema, 'パイプラインの状態'), ...adminErrors },
 });
 
 export const mergeAccountRoute = createRoute({

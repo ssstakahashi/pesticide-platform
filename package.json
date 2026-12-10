@@ -15,6 +15,8 @@
     "db:migrate": "pnpm --filter @pesticide/db db:migrate",
     "db:seed": "pnpm --filter @pesticide/db db:seed",
     "famic:sync": "pnpm --filter @pesticide/db famic:sync",
+    "famic:diff": "pnpm --filter @pesticide/db famic:diff",
+    "test": "pnpm --filter @pesticide/db test",
     "users:cleanup": "pnpm --filter @pesticide/db users:cleanup",
     "collect": "pnpm --filter @pesticide/collector collect",
     "format": "prettier --write .",
