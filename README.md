@@ -61,11 +61,36 @@ pnpm dev                      # web: http://localhost:5173 / api: http://localho
 
 ### 認証
 
-`POST /api/verify` と `/api/admin/*` は `Authorization: Bearer <token>` が必要です。トークンは `API_KEYS`（システム間連携用）か、
-Firebase Auth の ID トークン（`FIREBASE_PROJECT_ID` を設定）で検証します。`AUTH_MODE=disabled` はローカル開発専用です。
+`POST /api/verify` と `/api/admin/*` は `Authorization: Bearer <token>` が必要です。トークンは次のいずれかです。
 
-- `/api/admin/*` は APIキーか、`ADMIN_UIDS` に含まれる登録済みの Firebase ユーザーだけが使えます（匿名ログインは不可）。Web の「収集データ確認」も、この利用者のときだけ表示します
+- `API_KEYS` … 社内用。管理APIも使える。連携先には渡さない
+- 連携アプリの APIキー（`ppk_` で始まる）… 登録したアプリだけが、許可された範囲で検索と使用回数検証を呼べる
+- Firebase Auth の ID トークン（`FIREBASE_PROJECT_ID` を設定）
+
+`AUTH_MODE=disabled` はローカル開発専用です。
+
+- `/api/admin/*` は社内の APIキーか、`ADMIN_UIDS` に含まれる登録済みの Firebase ユーザーだけが使えます（匿名ログインも連携アプリの鍵も不可）。Web の「収集データ確認」も、この利用者のときだけ表示します
 - `/api/me/*` は Firebase のユーザー（匿名を含む）だけが使えます。`AUTH_MODE=disabled` のときは固定の `dev-user` として動きます
+- 農薬検索・候補・詳細と作物・病害虫の候補は、いままでどおり鍵なしで呼べます。連携アプリの鍵を付けると、そのアプリの利用範囲と1分あたりの上限が適用されます
+
+### 連携アプリへの公開
+
+他の農業日誌アプリへ渡せるのは、農薬の検索・候補・詳細、作物・病害虫の候補、使用回数検証です。散布記録、管理API、収集した公式ページ・PDF・画像は公開しません。
+
+アプリごとに鍵を発行します。データベースには SHA-256 だけを保存し、完全な鍵は発行時の一度だけ表示します。停止したアプリと、失効または期限切れの鍵は使えません。
+
+```bash
+pnpm clients:create -- --name "○○日誌" --slug example-diary --scopes catalog:read,verify:use --origins https://diary.example --rate 120
+pnpm clients:revoke -- --slug example-diary          # アプリを停止
+pnpm clients:revoke -- --key-id <鍵のUUID>            # 鍵だけ失効
+```
+
+- `catalog:read` … `GET /api/pesticides/search`、`/suggest`、`/{登録番号}` と `GET /api/crops/suggest`、`GET /api/pests/suggest`
+- `verify:use` … `POST /api/verify`
+- `--origins` … ブラウザから検索APIを読むオリジン。空ならサーバーからの呼び出しだけを想定し、CORS は増やしません
+- 同じ操作は管理者向けの `/api/admin/clients` でもできます（社内の APIキー、または `ADMIN_UIDS` のユーザー）
+
+呼び出しは `Authorization: Bearer <発行した鍵>` です。鍵は連携アプリのサーバーに置き、ブラウザへ埋め込まないでください。
 
 ### 匿名ログインと散布記録
 

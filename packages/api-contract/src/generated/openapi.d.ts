@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 作物・病害虫・用途から適用可能な農薬を検索（上位分類の登録も含む） */
+        /**
+         * 作物・病害虫・用途から適用可能な農薬を検索（上位分類の登録も含む）
+         * @description 認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。
+         */
         get: {
             parameters: {
                 query: {
@@ -60,7 +63,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 農薬名のあいまい検索（pg_trgm によるインクリメンタルサーチ） */
+        /**
+         * 農薬名のあいまい検索（pg_trgm によるインクリメンタルサーチ）
+         * @description 認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。
+         */
         get: {
             parameters: {
                 query: {
@@ -108,7 +114,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 登録番号から農薬の基本情報と有効成分を取得 */
+        /**
+         * 登録番号から農薬の基本情報と有効成分を取得
+         * @description 認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。
+         */
         get: {
             parameters: {
                 query?: never;
@@ -220,7 +229,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 作物名のあいまい検索（別名・ひらがな/カタカナ表記ゆれ対応） */
+        /**
+         * 作物名のあいまい検索（別名・ひらがな/カタカナ表記ゆれ対応）
+         * @description 認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。
+         */
         get: {
             parameters: {
                 query: {
@@ -268,7 +280,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 病害虫・雑草名のあいまい検索 */
+        /**
+         * 病害虫・雑草名のあいまい検索
+         * @description 認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。
+         */
         get: {
             parameters: {
                 query: {
@@ -318,7 +333,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 散布履歴から「本剤」「有効成分ごと」の残り使用回数を判定 */
+        /**
+         * 散布履歴から「本剤」「有効成分ごと」の残り使用回数を判定
+         * @description 社内の APIキー、Firebase の ID トークン、または verify:use を持つ連携アプリの APIキーが必要。
+         */
         post: {
             parameters: {
                 query?: never;
@@ -352,6 +370,15 @@ export interface paths {
                 };
                 /** @description 認証エラー */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -947,6 +974,357 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["MarkPageFinderCheckedResponse"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 該当なし */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 連携アプリの一覧（APIキーの実体は含まない） */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 連携アプリ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiClientListResponse"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * 連携アプリを登録し、最初のAPIキーを発行する
+         * @description 完全なAPIキーはこの応答で一度だけ返す。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateApiClientRequest"];
+                };
+            };
+            responses: {
+                /** @description 登録したアプリとAPIキー */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreateApiClientResponse"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 連携アプリの名前、状態、利用範囲、上限、許可オリジンを更新する */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateApiClientRequest"];
+                };
+            };
+            responses: {
+                /** @description 更新したアプリ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiClient"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 該当なし */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/admin/clients/{id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 連携アプリにAPIキーを追加発行する
+         * @description 完全なAPIキーはこの応答で一度だけ返す。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IssueApiClientKeyRequest"];
+                };
+            };
+            responses: {
+                /** @description 発行したAPIキー */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuedApiClientKey"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 該当なし */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clients/{id}/keys/{keyId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 連携アプリのAPIキーを失効させる */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    keyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 失効した結果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevokeApiClientKeyResponse"];
                     };
                 };
                 /** @description 入力エラー */
@@ -2267,6 +2645,95 @@ export interface components {
         MarkPageFinderCheckedRequest: {
             /** @example 22583 */
             registrationNumber: string;
+        };
+        ApiClientListResponse: {
+            items: components["schemas"]["ApiClient"][];
+        };
+        ApiClient: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            status: components["schemas"]["ApiClientStatus"];
+            scopes: components["schemas"]["ApiClientScope"][];
+            rateLimitPerMinute: number;
+            allowedOrigins: string[];
+            note: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            updatedAt: string;
+            keys: components["schemas"]["ApiClientKeySummary"][];
+        };
+        /**
+         * @description active=利用可, suspended=停止中
+         * @enum {string}
+         */
+        ApiClientStatus: "active" | "suspended";
+        /**
+         * @description catalog:read=農薬検索・候補・詳細と作物・病害虫の候補, verify:use=使用回数検証
+         * @enum {string}
+         */
+        ApiClientScope: "catalog:read" | "verify:use";
+        ApiClientKeySummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description 鍵の先頭部分。完全な鍵は再表示しない */
+            prefix: string;
+            expiresAt: string | null;
+            revokedAt: string | null;
+            lastUsedAt: string | null;
+            createdAt: string;
+        };
+        CreateApiClientResponse: {
+            client: components["schemas"]["ApiClient"];
+            /** @description この応答で一度だけ返す完全なAPIキー */
+            apiKey: string;
+        };
+        CreateApiClientRequest: {
+            /** @example ○○農業日誌 */
+            name: string;
+            /** @example example-diary */
+            slug: string;
+            /**
+             * @example [
+             *       "catalog:read",
+             *       "verify:use"
+             *     ]
+             */
+            scopes: components["schemas"]["ApiClientScope"][];
+            /** @default 120 */
+            rateLimitPerMinute: number;
+            /** @default [] */
+            allowedOrigins: string[];
+            note?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+        };
+        UpdateApiClientRequest: {
+            name?: string;
+            status?: components["schemas"]["ApiClientStatus"];
+            scopes?: components["schemas"]["ApiClientScope"][];
+            rateLimitPerMinute?: number;
+            allowedOrigins?: string[];
+            note?: string | null;
+        };
+        IssuedApiClientKey: {
+            /** Format: uuid */
+            id: string;
+            prefix: string;
+            /** @description この応答で一度だけ返す完全なAPIキー */
+            apiKey: string;
+            expiresAt: string | null;
+            createdAt: string;
+        };
+        IssueApiClientKeyRequest: {
+            /** Format: date-time */
+            expiresAt?: string | null;
+        };
+        RevokeApiClientKeyResponse: {
+            /** Format: uuid */
+            id: string;
+            revokedAt: string;
         };
         ContentVerificationSummary: {
             total: number;

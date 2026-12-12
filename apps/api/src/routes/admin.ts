@@ -11,21 +11,10 @@ import {
 import { enqueueNow, markPageFinderChecked } from '@pesticide/collector/queue';
 import { addCandidateUrl, reviewAsset, setManufacturerDomains } from '@pesticide/collector/review';
 import type { Database } from '@pesticide/db';
-import type { AuthPrincipal, AuthVariables } from '../middleware/auth';
+import { principalName, type AuthVariables } from '../middleware/auth';
 import { createRouter } from '../router';
 import { getCollectionStats, listReviewItems, listUnverifiedPesticides, pesticideExists } from '../services/collection';
 import type { FileUrlSigner } from '../services/file-url';
-
-function reviewerName(principal: AuthPrincipal | undefined): string {
-  switch (principal?.type) {
-    case 'firebase':
-      return principal.email ?? `firebase:${principal.uid}`;
-    case 'api_key':
-      return `api_key#${principal.keyIndex}`;
-    default:
-      return 'dev';
-  }
-}
 
 const notFound = (registrationNumber: string) => ({ error: `登録番号 ${registrationNumber} の農薬は見つかりません` });
 
@@ -36,7 +25,7 @@ export const collectionAdminRoutes = (db: Database, signer: FileUrlSigner) =>
     })
     .openapi(reviewItemRoute, async (c) => {
       const body = c.req.valid('json');
-      const row = await reviewAsset(db, { ...body, reviewer: reviewerName(c.get('principal')) });
+      const row = await reviewAsset(db, { ...body, reviewer: principalName(c.get('principal')) });
       if (!row) return c.json({ error: '対象のデータが見つかりません' }, 404);
       return c.json(row, 200);
     })

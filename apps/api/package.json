@@ -11,7 +11,9 @@
     "build": "tsup",
     "start": "node --enable-source-maps dist/index.js",
     "typecheck": "tsc --noEmit",
-    "openapi:generate": "tsx scripts/dump-openapi.ts"
+    "openapi:generate": "tsx scripts/dump-openapi.ts",
+    "clients:create": "tsx scripts/clients.ts create",
+    "clients:revoke": "tsx scripts/clients.ts revoke"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",

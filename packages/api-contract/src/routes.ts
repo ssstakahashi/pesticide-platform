@@ -32,16 +32,25 @@ import {
   SuggestResponseSchema,
   VerifyRequestSchema,
   VerifyResponseSchema,
+  ApiClientKeyParamsSchema,
+  ApiClientListResponseSchema,
+  ApiClientSchema,
+  CreateApiClientRequestSchema,
+  CreateApiClientResponseSchema,
   CropSeasonInputSchema,
   CropSeasonListResponseSchema,
   CropSeasonSchema,
   IdParamsSchema,
+  IssueApiClientKeyRequestSchema,
+  IssuedApiClientKeySchema,
   MeSchema,
   MergeAccountRequestSchema,
   MergeAccountResponseSchema,
+  RevokeApiClientKeyResponseSchema,
   SeasonVerifyRequestSchema,
   SprayRecordCreateRequestSchema,
   SprayRecordListResponseSchema,
+  UpdateApiClientRequestSchema,
 } from './schemas';
 
 const json = <T>(schema: T, description: string) => ({
@@ -51,11 +60,18 @@ const json = <T>(schema: T, description: string) => ({
 
 export const BEARER_SECURITY_SCHEME = 'Bearer';
 
+/** 鍵なしでも呼べる。Bearer を付けた場合は連携アプリの利用範囲と上限を適用する */
+const optionalBearerSecurity: { [name: string]: string[] }[] = [{}, { [BEARER_SECURITY_SCHEME]: [] }];
+const catalogAuthDescription =
+  '認証なしで呼び出せる。連携アプリの APIキー（catalog:read）を付けると、そのアプリの呼び出し上限が適用される。';
+
 export const searchPesticidesRoute = createRoute({
   method: 'get',
   path: '/search',
   tags: ['pesticides'],
   summary: '作物・病害虫・用途から適用可能な農薬を検索（上位分類の登録も含む）',
+  description: catalogAuthDescription,
+  security: optionalBearerSecurity,
   request: { query: PesticideSearchQuerySchema },
   responses: {
     200: json(PesticideSearchResponseSchema, '検索結果'),
@@ -68,6 +84,8 @@ export const suggestPesticidesRoute = createRoute({
   path: '/suggest',
   tags: ['pesticides'],
   summary: '農薬名のあいまい検索（pg_trgm によるインクリメンタルサーチ）',
+  description: catalogAuthDescription,
+  security: optionalBearerSecurity,
   request: { query: SuggestQuerySchema },
   responses: {
     200: json(SuggestResponseSchema, '候補一覧'),
@@ -80,6 +98,8 @@ export const getPesticideRoute = createRoute({
   path: '/{registrationNumber}',
   tags: ['pesticides'],
   summary: '登録番号から農薬の基本情報と有効成分を取得',
+  description: catalogAuthDescription,
+  security: optionalBearerSecurity,
   request: { params: PesticideDetailParamsSchema },
   responses: {
     200: json(PesticideDetailSchema, '農薬詳細'),
@@ -93,6 +113,8 @@ export const suggestCropsRoute = createRoute({
   path: '/suggest',
   tags: ['crops'],
   summary: '作物名のあいまい検索（別名・ひらがな/カタカナ表記ゆれ対応）',
+  description: catalogAuthDescription,
+  security: optionalBearerSecurity,
   request: { query: SuggestQuerySchema },
   responses: {
     200: json(SuggestResponseSchema, '候補一覧'),
@@ -105,6 +127,8 @@ export const suggestPestsRoute = createRoute({
   path: '/suggest',
   tags: ['pests'],
   summary: '病害虫・雑草名のあいまい検索',
+  description: catalogAuthDescription,
+  security: optionalBearerSecurity,
   request: { query: SuggestQuerySchema },
   responses: {
     200: json(SuggestResponseSchema, '候補一覧'),
@@ -263,6 +287,7 @@ export const verifyRoute = createRoute({
   path: '/',
   tags: ['verify'],
   summary: '散布履歴から「本剤」「有効成分ごと」の残り使用回数を判定',
+  description: '社内の APIキー、Firebase の ID トークン、または verify:use を持つ連携アプリの APIキーが必要。',
   security: [{ [BEARER_SECURITY_SCHEME]: [] }],
   request: {
     body: { content: { 'application/json': { schema: VerifyRequestSchema } }, required: true },
@@ -271,6 +296,7 @@ export const verifyRoute = createRoute({
     200: json(VerifyResponseSchema, '判定結果'),
     400: json(ErrorSchema, '入力エラー'),
     401: json(ErrorSchema, '認証エラー'),
+    403: json(ErrorSchema, '権限エラー'),
   },
 });
 
@@ -449,4 +475,67 @@ export const mergeAccountRoute = createRoute({
   security: userSecurity,
   request: jsonBody(MergeAccountRequestSchema),
   responses: { 200: json(MergeAccountResponseSchema, '移した作付けの件数'), ...userErrors },
+});
+
+export const listApiClientsRoute = createRoute({
+  method: 'get',
+  path: '/',
+  tags: ['admin'],
+  summary: '連携アプリの一覧（APIキーの実体は含まない）',
+  security: adminSecurity,
+  responses: { 200: json(ApiClientListResponseSchema, '連携アプリ'), ...adminErrors },
+});
+
+export const createApiClientRoute = createRoute({
+  method: 'post',
+  path: '/',
+  tags: ['admin'],
+  summary: '連携アプリを登録し、最初のAPIキーを発行する',
+  description: '完全なAPIキーはこの応答で一度だけ返す。',
+  security: adminSecurity,
+  request: jsonBody(CreateApiClientRequestSchema),
+  responses: { 200: json(CreateApiClientResponseSchema, '登録したアプリとAPIキー'), ...adminErrors },
+});
+
+export const updateApiClientRoute = createRoute({
+  method: 'patch',
+  path: '/{id}',
+  tags: ['admin'],
+  summary: '連携アプリの名前、状態、利用範囲、上限、許可オリジンを更新する',
+  security: adminSecurity,
+  request: { params: IdParamsSchema, ...jsonBody(UpdateApiClientRequestSchema) },
+  responses: {
+    200: json(ApiClientSchema, '更新したアプリ'),
+    ...adminErrors,
+    404: json(ErrorSchema, '該当なし'),
+  },
+});
+
+export const issueApiClientKeyRoute = createRoute({
+  method: 'post',
+  path: '/{id}/keys',
+  tags: ['admin'],
+  summary: '連携アプリにAPIキーを追加発行する',
+  description: '完全なAPIキーはこの応答で一度だけ返す。',
+  security: adminSecurity,
+  request: { params: IdParamsSchema, ...jsonBody(IssueApiClientKeyRequestSchema) },
+  responses: {
+    200: json(IssuedApiClientKeySchema, '発行したAPIキー'),
+    ...adminErrors,
+    404: json(ErrorSchema, '該当なし'),
+  },
+});
+
+export const revokeApiClientKeyRoute = createRoute({
+  method: 'post',
+  path: '/{id}/keys/{keyId}/revoke',
+  tags: ['admin'],
+  summary: '連携アプリのAPIキーを失効させる',
+  security: adminSecurity,
+  request: { params: ApiClientKeyParamsSchema },
+  responses: {
+    200: json(RevokeApiClientKeyResponseSchema, '失効した結果'),
+    ...adminErrors,
+    404: json(ErrorSchema, '該当なし'),
+  },
 });

@@ -57,6 +57,13 @@
       "when": 1796940919224,
       "tag": "0007_famic_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797035518392,
+      "tag": "0008_chubby_matthew_murdock",
+      "breakpoints": true
     }
   ]
 }

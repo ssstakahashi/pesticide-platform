@@ -1,6 +1,6 @@
 {
   "name": "pesticide-platform",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.28.10",
@@ -18,6 +18,8 @@
     "famic:diff": "pnpm --filter @pesticide/db famic:diff",
     "test": "pnpm --filter @pesticide/db test",
     "users:cleanup": "pnpm --filter @pesticide/db users:cleanup",
+    "clients:create": "pnpm --filter @pesticide/api clients:create",
+    "clients:revoke": "pnpm --filter @pesticide/api clients:revoke",
     "collect": "pnpm --filter @pesticide/collector collect",
     "format": "prettier --write .",
     "deploy": "bash scripts/deploy.sh",

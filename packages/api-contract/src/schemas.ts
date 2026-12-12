@@ -642,6 +642,122 @@ export const MergeAccountRequestSchema = z
 
 export const MergeAccountResponseSchema = z.object({ movedSeasons: z.number().int() }).openapi('MergeAccountResponse');
 
+// ---- 連携アプリ（農薬検索・使用回数検証の公開） ----
+
+export const ApiClientScopeSchema = z.enum(['catalog:read', 'verify:use']).openapi('ApiClientScope', {
+  description: 'catalog:read=農薬検索・候補・詳細と作物・病害虫の候補, verify:use=使用回数検証',
+});
+export const ApiClientStatusSchema = z.enum(['active', 'suspended']).openapi('ApiClientStatus', {
+  description: 'active=利用可, suspended=停止中',
+});
+
+const ApiClientOriginSchema = z
+  .url('オリジンのURLが不正です')
+  .regex(/^https?:\/\/[^/?#\s@]+$/, 'オリジンはスキームとホストだけを指定してください');
+
+const ApiClientSlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug は英小文字、数字、ハイフンで指定してください');
+
+export const ApiClientKeySummarySchema = z
+  .object({
+    id: z.uuid(),
+    prefix: z.string().openapi({ description: '鍵の先頭部分。完全な鍵は再表示しない' }),
+    expiresAt: z.string().nullable(),
+    revokedAt: z.string().nullable(),
+    lastUsedAt: z.string().nullable(),
+    createdAt: z.string(),
+  })
+  .openapi('ApiClientKeySummary');
+
+export const ApiClientSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    slug: z.string(),
+    status: ApiClientStatusSchema,
+    scopes: z.array(ApiClientScopeSchema),
+    rateLimitPerMinute: z.number().int(),
+    allowedOrigins: z.array(z.string()),
+    note: z.string().nullable(),
+    createdBy: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    keys: z.array(ApiClientKeySummarySchema),
+  })
+  .openapi('ApiClient');
+
+export const ApiClientListResponseSchema = z
+  .object({ items: z.array(ApiClientSchema) })
+  .openapi('ApiClientListResponse');
+
+const futureExpiry = (value: string | null | undefined) => !value || Date.parse(value) > Date.now();
+
+export const CreateApiClientRequestSchema = z
+  .object({
+    name: z.string().trim().min(1, 'アプリ名を入力してください').max(100).openapi({ example: '○○農業日誌' }),
+    slug: ApiClientSlugSchema.openapi({ example: 'example-diary' }),
+    scopes: z
+      .array(ApiClientScopeSchema)
+      .min(1, '利用範囲を1つ以上指定してください')
+      .openapi({ example: ['catalog:read', 'verify:use'] }),
+    rateLimitPerMinute: z.number().int().positive().max(100_000).default(120),
+    allowedOrigins: z.array(ApiClientOriginSchema).max(20).default([]),
+    note: z.string().trim().max(1000).nullish(),
+    expiresAt: z.iso.datetime().nullish().refine(futureExpiry, '有効期限は未来の日時にしてください'),
+  })
+  .openapi('CreateApiClientRequest');
+
+export const CreateApiClientResponseSchema = z
+  .object({
+    client: ApiClientSchema,
+    apiKey: z.string().openapi({ description: 'この応答で一度だけ返す完全なAPIキー' }),
+  })
+  .openapi('CreateApiClientResponse');
+
+export const UpdateApiClientRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    status: ApiClientStatusSchema.optional(),
+    scopes: z.array(ApiClientScopeSchema).min(1, '利用範囲を1つ以上指定してください').optional(),
+    rateLimitPerMinute: z.number().int().positive().max(100_000).optional(),
+    allowedOrigins: z.array(ApiClientOriginSchema).max(20).optional(),
+    note: z.string().trim().max(1000).nullable().optional(),
+  })
+  .refine((value) => Object.values(value).some((item) => item !== undefined), '更新する項目を指定してください')
+  .openapi('UpdateApiClientRequest');
+
+export const IssueApiClientKeyRequestSchema = z
+  .object({
+    expiresAt: z.iso.datetime().nullish().refine(futureExpiry, '有効期限は未来の日時にしてください'),
+  })
+  .openapi('IssueApiClientKeyRequest');
+
+export const IssuedApiClientKeySchema = z
+  .object({
+    id: z.uuid(),
+    prefix: z.string(),
+    apiKey: z.string().openapi({ description: 'この応答で一度だけ返す完全なAPIキー' }),
+    expiresAt: z.string().nullable(),
+    createdAt: z.string(),
+  })
+  .openapi('IssuedApiClientKey');
+
+export const ApiClientKeyParamsSchema = z.object({
+  id: z.uuid('IDの形式が不正です').openapi({ param: { name: 'id', in: 'path' } }),
+  keyId: z.uuid('IDの形式が不正です').openapi({ param: { name: 'keyId', in: 'path' } }),
+});
+
+export const RevokeApiClientKeyResponseSchema = z
+  .object({
+    id: z.uuid(),
+    revokedAt: z.string(),
+  })
+  .openapi('RevokeApiClientKeyResponse');
+
 export type PesticideSearchQuery = z.infer<typeof PesticideSearchQuerySchema>;
 export type PesticideSearchResult = z.infer<typeof PesticideSearchResultSchema>;
 export type PesticideSearchResponse = z.infer<typeof PesticideSearchResponseSchema>;
@@ -671,3 +787,8 @@ export type CropSeasonInput = z.infer<typeof CropSeasonInputSchema>;
 export type CropSeason = z.infer<typeof CropSeasonSchema>;
 export type SprayRecordInput = z.infer<typeof SprayRecordInputSchema>;
 export type SprayRecord = z.infer<typeof SprayRecordSchema>;
+export type ApiClientScope = z.infer<typeof ApiClientScopeSchema>;
+export type ApiClient = z.infer<typeof ApiClientSchema>;
+export type CreateApiClientRequest = z.infer<typeof CreateApiClientRequestSchema>;
+export type UpdateApiClientRequest = z.infer<typeof UpdateApiClientRequestSchema>;
+export type IssueApiClientKeyRequest = z.infer<typeof IssueApiClientKeyRequestSchema>;
