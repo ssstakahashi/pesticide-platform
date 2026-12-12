@@ -1,6 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import { Sprout } from 'lucide-react';
 import { AccountMenu } from '@/features/auth/account-menu';
+import { DatasetStamp } from '@/features/dataset/stamp';
 import { useAuth } from '@/features/auth/auth-provider';
 import { LinkDialogProvider } from '@/features/auth/link-dialog';
 import { RegisterBanner } from '@/features/auth/register-banner';
@@ -48,6 +49,7 @@ export function RootLayout() {
           <RegisterBanner />
           <Outlet />
         </main>
+        <DatasetStamp />
       </div>
     </LinkDialogProvider>
   );

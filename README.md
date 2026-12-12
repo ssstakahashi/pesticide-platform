@@ -27,6 +27,7 @@ pnpm dev                      # web: http://localhost:5173 / api: http://localho
 接続先は既存の PostgreSQL `agri` DB の public スキーマです（データ投入済み・他プロジェクトと共有）。
 
 - `agri` ではテーブルと `search_agr_pesticides` が既存のため、0000〜0002 は適用済みとして記録し、0003（補助関数）以降を適用しています
+- 取込記録と照合記録（0007）も、同じ `pnpm db:migrate` で未適用分だけ入ります。本番データベースへの適用はこのリポジトリの操作では行いません
 - `pnpm db:seed` は空の DB 専用です（実データが入っている DB では中断します）
 - 空の DB から作る場合: `createdb <name>` → `DATABASE_URL` を変更 → `pnpm db:migrate && pnpm db:seed`
 
@@ -35,12 +36,17 @@ pnpm dev                      # web: http://localhost:5173 / api: http://localho
 - `GET /api/pesticides/search?crop=すいか&pest=アブラムシ&category=殺虫` … 上位分類（果菜類・野菜類）の登録・除外作物を考慮した適用検索
 - `GET /api/{pesticides|crops|pests}/suggest?q=...` … pg_trgm によるインクリメンタルサーチ
 - `GET /api/pesticides/{registrationNumber}` … 農薬詳細
+- `GET /api/dataset` … 直近の FAMIC 取り込み（ファイル名・時点・sha256・件数）。未取込なら各項目は null
 - `POST /api/verify` … 散布履歴から本剤・有効成分ごとの残り使用回数を判定（要 Bearer 認証）
 - `GET /api/pesticides/{registrationNumber}/assets` … 採用済みの公式ページ・PDF資料・商品画像（最大5枚）
 - `GET /api/files/{document|image}/{id}?exp=&sig=` … 保存ファイルの取得（上記などが返す署名付きURLのみ有効）
 - `/api/admin/collection/*` … 収集データのレビュー・候補URL登録・巡回の優先実行・公式ドメイン設定・集計（要 Bearer 認証）
 - `GET /api/admin/collection/unverified?limit=20` … 公式ページが無く探索も未了の農薬を登録番号順に最大20件（要 Bearer 認証）
 - `POST /api/admin/collection/unverified/checked` … 候補URLが無かった農薬を探索済みにし、次回の未検証一覧から外す（要 Bearer 認証）
+- `GET /api/admin/verifications` … 登録情報・適用・公式資料の照合記録（結果・対象・失効・登録番号で絞れる。要 Bearer 認証）
+- `POST /api/admin/verifications` … 照合記録を追加する（要 Bearer 認証）
+- `GET /api/admin/verifications/summary` … 一致・不一致・要確認・未照合の農薬数（要 Bearer 認証）
+- `GET /api/admin/health/pipeline` … 収集 bot・要確認の滞留・未検証の公式ページ総数・直近の FAMIC 取込・照合の集計（要 Bearer 認証。監視 bot の毎日の確認用）
 - `GET /api/me` … ログイン中の利用者（匿名を含む）と記録件数（Firebase の ID トークンが必要）
 - `/api/me/seasons`・`/api/me/seasons/{id}/records`・`/api/me/records/{id}` … 作付けと散布記録の CRUD
 - `POST /api/me/seasons/{id}/verify` … 保存済みの散布記録から残り使用回数を判定
@@ -74,15 +80,27 @@ Google またはメールアドレスで登録すると、同じ uid のまま�
 ## FAMIC データ同期
 
 ```bash
-pnpm famic:sync -- --dry-run ./famic.zip   # 取込内容の確認（ロールバック）
-pnpm famic:sync -- ./famic.zip             # 差分 Upsert
-pnpm famic:sync -- --expire ./famic.zip    # データに無い登録番号（失効）を削除
+pnpm famic:diff -- ./famic.zip                         # DB と項目ごとに比較（書き込まない）
+pnpm famic:diff -- ./famic.zip --out ./famic-reports   # Markdown と JSON の出力先
+pnpm famic:sync -- --dry-run ./famic.zip               # 取込内容の確認（ロールバック）
+pnpm famic:sync -- ./famic.zip                         # 差分 Upsert。取込記録を残す
+pnpm famic:sync -- --expire ./famic.zip                # データに無い登録番号（失効）を削除
 ```
 
-- ZIP/CSV のパスまたは URL を指定（省略時は `FAMIC_SOURCES`）。Shift_JIS / UTF-8 は自動判定
+- ZIP/CSV のパスまたは URL を指定（`famic:sync` は省略時 `FAMIC_SOURCES`）。Shift_JIS / UTF-8 は自動判定
 - CSV の列名は `packages/db/src/famic/mapping.ts` で対応付け。作物階層と有効成分の RAC コードは
   `crop-hierarchy.ts` / `ingredient-meta.ts` で補完
-- 適用ルールの ID を作り直すため、定期実行はしない。手動の `famic:sync` も、既存の `agr_usage_rules.id` を参照している場合は実行しない
+- 適用ルールの ID は、登録番号・作物・病害虫・希釈倍数・使用時期などから決まる。これらが変わると別 ID になり、古い行は削除される。散布液量・本剤の使用回数・有効成分の総使用回数・くん蒸条件は ID に含まれず、同じ ID のまま上書きされる
+- そのため **定期実行はしない**。手動の `famic:sync` も、既存の `agr_usage_rules.id` を参照している場合は実行しない
+- 毎月、新しい FAMIC ファイルを `pnpm famic:diff` で比べる。データベースは更新されない。`famic-diff.md`（人が読む差分）と `famic-diff.json`（同じ内容の JSON）が出る。標準の出力先は `famic-diff-reports/`
+- 内容を確認したうえで `pnpm famic:sync` を実行すると、`agr_famic_imports` にファイル名・時点・取得時刻・sha256・新規/変更/ファイルに無い件数を残す。`--dry-run` では残さない
+- その取り込みで登録情報か適用が変わった農薬の照合記録は失効になる。公開画面の末尾には、ファイル名から読めた時点（無ければ取込日）を小さく出す
+
+## 登録情報の照合
+
+管理者の「収集データ確認」（`/review`）に「登録情報の照合」がある。登録番号ごとに、登録情報・適用・使用方法・公式資料のどれを、どの出典（FAMIC の取込 ID、URL、sha256）と照合し、一致・不一致・要確認のどれだったかを残す。収集データの承認・却下や、公式ページが無い農薬の未検証一覧とは別の記録です。
+
+監視 bot は `GET /api/admin/health/pipeline` を毎日見る。収集 bot の最終実行、実行待ちと失敗、要確認の件数と最古の経過秒、公式ページ未検証の総数（20件の上限なし）、直近の FAMIC 取込、照合の集計だけを返す。
 
 ## 検証用データの収集 bot
 

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/features/auth/auth-provider';
 import { meQuery } from '@/features/records/queries';
+import { ContentVerificationPanel } from '@/features/review/content-verification-panel';
 import { api, toApiUrl, unwrap } from '@/lib/api';
 
 const STATUS_LABEL: Record<ReviewStatus, { label: string; variant: 'warning' | 'success' | 'destructive' }> = {
@@ -50,6 +51,27 @@ export function ReviewPage() {
 }
 
 function ReviewPageBody() {
+  const [view, setView] = useState<'collection' | 'verification'>('collection');
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant={view === 'collection' ? 'default' : 'outline'} onClick={() => setView('collection')}>
+          収集データ
+        </Button>
+        <Button
+          size="sm"
+          variant={view === 'verification' ? 'default' : 'outline'}
+          onClick={() => setView('verification')}
+        >
+          登録情報の照合
+        </Button>
+      </div>
+      {view === 'collection' ? <CollectionReview /> : <ContentVerificationPanel />}
+    </div>
+  );
+}
+
+function CollectionReview() {
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [type, setType] = useState<AssetType | undefined>(undefined);
 

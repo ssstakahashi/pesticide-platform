@@ -14,6 +14,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
     "famic:sync": "tsx scripts/famic-sync.ts",
+    "famic:diff": "tsx scripts/famic-diff.ts",
+    "test": "tsx --test src/famic/*.test.ts",
     "users:cleanup": "tsx scripts/cleanup-anonymous-users.ts"
   },
   "dependencies": {

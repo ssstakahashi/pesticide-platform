@@ -17,7 +17,10 @@ import {
 import { rateLimit } from './middleware/rate-limit';
 import { createRouter } from './router';
 import { collectionAdminRoutes } from './routes/admin';
+import { contentVerificationRoutes } from './routes/content-verifications';
+import { datasetRoutes } from './routes/dataset';
 import { filesRoutes } from './routes/files';
+import { pipelineHealthRoutes } from './routes/pipeline-health';
 import { meRoutes } from './routes/me';
 import { cropsRoutes, pestsRoutes } from './routes/masters';
 import { pesticidesRoutes } from './routes/pesticides';
@@ -49,6 +52,8 @@ export function createApp({ db, env }: { db: Database; env: Env }) {
   app.use('/api/crops/*', searchLimiter);
   app.use('/api/pests/*', searchLimiter);
   app.use('/api/files/*', searchLimiter);
+  app.use('/api/dataset', searchLimiter);
+  app.use('/api/dataset/*', searchLimiter);
   app.use('/api/verify/*', bearerAuth(env));
   app.use('/api/verify', bearerAuth(env));
   app.use('/api/admin/*', bearerAuth(env), requireAdmin(env));
@@ -80,6 +85,9 @@ export function createApp({ db, env }: { db: Database; env: Env }) {
     .route('/api/verify', verifyRoutes(db))
     .route('/api/files', filesRoutes(db, signer, env.STORAGE_DIR))
     .route('/api/admin/collection', collectionAdminRoutes(db, signer))
+    .route('/api/admin/verifications', contentVerificationRoutes(db))
+    .route('/api/admin/health', pipelineHealthRoutes(db))
+    .route('/api/dataset', datasetRoutes(db))
     .route(
       '/api/me',
       meRoutes(db, firebaseProjectId ? (token) => verifyFirebaseToken(token, firebaseProjectId) : null, (principal) =>

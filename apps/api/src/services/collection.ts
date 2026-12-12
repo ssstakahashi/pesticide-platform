@@ -194,6 +194,19 @@ export async function listReviewItems(
     .slice(0, query.limit);
 }
 
+/** 公式ページが1件もなく、探索 bot も未確認 */
+export function unverifiedOfficialPageFilter(db: Database) {
+  return and(
+    isNull(agrCollectionJobs.pageFinderCheckedAt),
+    notExists(
+      db
+        .select({ registrationNumber: agrPesticideWebPages.registrationNumber })
+        .from(agrPesticideWebPages)
+        .where(eq(agrPesticideWebPages.registrationNumber, agrPesticides.registrationNumber)),
+    ),
+  );
+}
+
 /** 公式ページが無く、探索 bot も未確認の農薬を登録番号の昇順で返す */
 export async function listUnverifiedPesticides(db: Database, limit: number) {
   return db
@@ -205,19 +218,19 @@ export async function listUnverifiedPesticides(db: Database, limit: number) {
     })
     .from(agrPesticides)
     .leftJoin(agrCollectionJobs, eq(agrCollectionJobs.registrationNumber, agrPesticides.registrationNumber))
-    .where(
-      and(
-        isNull(agrCollectionJobs.pageFinderCheckedAt),
-        notExists(
-          db
-            .select({ registrationNumber: agrPesticideWebPages.registrationNumber })
-            .from(agrPesticideWebPages)
-            .where(eq(agrPesticideWebPages.registrationNumber, agrPesticides.registrationNumber)),
-        ),
-      ),
-    )
+    .where(unverifiedOfficialPageFilter(db))
     .orderBy(asc(sql`length(${agrPesticides.registrationNumber})`), asc(agrPesticides.registrationNumber))
     .limit(limit);
+}
+
+/** 未検証の公式ページ対象を、件数の上限なしで数える */
+export async function countUnverifiedOfficialPages(db: Database): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(agrPesticides)
+    .leftJoin(agrCollectionJobs, eq(agrCollectionJobs.registrationNumber, agrPesticides.registrationNumber))
+    .where(unverifiedOfficialPageFilter(db));
+  return Number(row?.value ?? 0);
 }
 
 export async function pesticideExists(db: Database, registrationNumber: string) {

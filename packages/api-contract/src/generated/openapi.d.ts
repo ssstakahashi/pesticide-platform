@@ -993,6 +993,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/verifications/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 照合済み・不一致・未照合の農薬数 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 集計 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentVerificationSummary"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 登録情報・適用・公式資料の照合記録 */
+        get: {
+            parameters: {
+                query?: {
+                    registrationNumber?: string;
+                    /** @description registration=登録情報, usage_rules=適用・使用方法, official_material=公式資料 */
+                    scope?: components["schemas"]["ContentCheckScope"];
+                    /** @description match=一致, mismatch=不一致, needs_review=要確認 */
+                    result?: components["schemas"]["ContentCheckResult"];
+                    /** @description current=有効のみ, stale=失効のみ, all=両方 */
+                    stale?: "current" | "stale" | "all";
+                    limit?: number;
+                    offset?: number | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 照合記録 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentVerificationListResponse"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * 照合記録を追加する
+         * @description 後の FAMIC 取り込みでその農薬の内容が変わると、記録は失効になる。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentVerificationCreate"];
+                };
+            };
+            responses: {
+                /** @description 追加した照合記録 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentVerificationRecord"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 該当なし */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/health/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 収集・照合・FAMIC 取り込みの停滞確認
+         * @description 監視用。件数だけの JSON で、毎日のポーリングを想定している。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description パイプラインの状態 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PipelineHealth"];
+                    };
+                };
+                /** @description 入力エラー */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 認証エラー */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 権限エラー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 直近の FAMIC 取り込み（データの時点）
+         * @description 認証不要。取り込みが一度も無ければ各項目は null。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 直近の取込記録 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamicDataset"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -1963,6 +2267,103 @@ export interface components {
         MarkPageFinderCheckedRequest: {
             /** @example 22583 */
             registrationNumber: string;
+        };
+        ContentVerificationSummary: {
+            total: number;
+            /** @description 失効していない照合がすべて一致の農薬 */
+            verified: number;
+            /** @description 失効していない不一致が1件でもある農薬 */
+            mismatched: number;
+            /** @description 不一致はなく、要確認が1件でもある農薬 */
+            needsReview: number;
+            /** @description 有効な照合記録が無い農薬。失効だけが残っているものも含む */
+            unchecked: number;
+            /** @description 後の FAMIC 取り込みで失効した照合記録の件数 */
+            staleRecords: number;
+        };
+        ContentVerificationListResponse: {
+            total: number;
+            items: components["schemas"]["ContentVerificationRecord"][];
+        };
+        ContentVerificationRecord: {
+            id: string;
+            registrationNumber: string;
+            pesticideName: string;
+            scope: components["schemas"]["ContentCheckScope"];
+            result: components["schemas"]["ContentCheckResult"];
+            famicImportId: string | null;
+            sourceUrl: string | null;
+            sourceSha256: string | null;
+            note: string | null;
+            checkedBy: string;
+            checkedAt: string;
+            staleAt: string | null;
+            staleImportId: string | null;
+        };
+        /**
+         * @description registration=登録情報, usage_rules=適用・使用方法, official_material=公式資料
+         * @enum {string}
+         */
+        ContentCheckScope: "registration" | "usage_rules" | "official_material";
+        /**
+         * @description match=一致, mismatch=不一致, needs_review=要確認
+         * @enum {string}
+         */
+        ContentCheckResult: "match" | "mismatch" | "needs_review";
+        ContentVerificationCreate: {
+            /** @example 22583 */
+            registrationNumber: string;
+            scope: components["schemas"]["ContentCheckScope"];
+            result: components["schemas"]["ContentCheckResult"];
+            /** Format: uuid */
+            famicImportId?: string | null;
+            /** Format: uri */
+            sourceUrl?: string | null;
+            sourceSha256?: string | null;
+            note?: string | null;
+        };
+        PipelineHealth: {
+            checkedAt: string;
+            collector: {
+                lastRunAt: string | null;
+                dueJobs: number;
+                failingJobs: number;
+            };
+            review: {
+                pendingCount: number;
+                oldestPendingAt: string | null;
+                oldestPendingAgeSeconds: number | null;
+            };
+            /** @description 公式ページが無く探索も未了の農薬数。一覧APIの20件上限は掛けない */
+            unverifiedOfficialPages: number;
+            famic: {
+                id: string | null;
+                importedAt: string | null;
+                sourceDate: string | null;
+                fileName: string | null;
+            };
+            verification: components["schemas"]["ContentVerificationSummary"];
+        };
+        FamicDataset: {
+            id: string | null;
+            fileName: string | null;
+            /** @description ファイル名から読めた FAMIC データの時点。無ければ null */
+            sourceDate: string | null;
+            fetchedAt: string | null;
+            importedAt: string | null;
+            sha256: string | null;
+            files: {
+                name: string;
+                sha256: string;
+                sourceDate: string | null;
+            }[];
+            pesticideCount: number | null;
+            usageRuleCount: number | null;
+            addedCount: number | null;
+            changedCount: number | null;
+            /** @description ファイルに無かった登録番号。--expire のときだけ削除する */
+            expiredCount: number | null;
+            expireApplied: boolean | null;
         };
         Me: {
             uid: string;

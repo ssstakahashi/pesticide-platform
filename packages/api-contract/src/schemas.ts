@@ -406,6 +406,152 @@ export const CollectionStatsSchema = z
   })
   .openapi('CollectionStats');
 
+// ---- FAMIC 取込記録（公開）と登録情報の照合 ----
+
+export const ContentCheckScopeSchema = z
+  .enum(['registration', 'usage_rules', 'official_material'])
+  .openapi('ContentCheckScope', {
+    description: 'registration=登録情報, usage_rules=適用・使用方法, official_material=公式資料',
+  });
+
+export const ContentCheckResultSchema = z.enum(['match', 'mismatch', 'needs_review']).openapi('ContentCheckResult', {
+  description: 'match=一致, mismatch=不一致, needs_review=要確認',
+});
+
+const FamicImportFileSchema = z.object({
+  name: z.string(),
+  sha256: z.string(),
+  sourceDate: z.string().nullable(),
+});
+
+export const FamicDatasetSchema = z
+  .object({
+    id: z.string().nullable(),
+    fileName: z.string().nullable(),
+    sourceDate: z
+      .string()
+      .nullable()
+      .openapi({ description: 'ファイル名から読めた FAMIC データの時点。無ければ null' }),
+    fetchedAt: z.string().nullable(),
+    importedAt: z.string().nullable(),
+    sha256: z.string().nullable(),
+    files: z.array(FamicImportFileSchema),
+    pesticideCount: z.number().int().nullable(),
+    usageRuleCount: z.number().int().nullable(),
+    addedCount: z.number().int().nullable(),
+    changedCount: z.number().int().nullable(),
+    expiredCount: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({ description: 'ファイルに無かった登録番号。--expire のときだけ削除する' }),
+    expireApplied: z.boolean().nullable(),
+  })
+  .openapi('FamicDataset');
+
+export const ContentVerificationSummarySchema = z
+  .object({
+    total: z.number().int(),
+    verified: z.number().int().openapi({ description: '失効していない照合がすべて一致の農薬' }),
+    mismatched: z.number().int().openapi({ description: '失効していない不一致が1件でもある農薬' }),
+    needsReview: z.number().int().openapi({ description: '不一致はなく、要確認が1件でもある農薬' }),
+    unchecked: z.number().int().openapi({ description: '有効な照合記録が無い農薬。失効だけが残っているものも含む' }),
+    staleRecords: z.number().int().openapi({ description: '後の FAMIC 取り込みで失効した照合記録の件数' }),
+  })
+  .openapi('ContentVerificationSummary');
+
+export const ContentVerificationRecordSchema = z
+  .object({
+    id: z.string(),
+    registrationNumber: z.string(),
+    pesticideName: z.string(),
+    scope: ContentCheckScopeSchema,
+    result: ContentCheckResultSchema,
+    famicImportId: z.string().nullable(),
+    sourceUrl: z.string().nullable(),
+    sourceSha256: z.string().nullable(),
+    note: z.string().nullable(),
+    checkedBy: z.string(),
+    checkedAt: z.string(),
+    staleAt: z.string().nullable(),
+    staleImportId: z.string().nullable(),
+  })
+  .openapi('ContentVerificationRecord');
+
+export const ContentVerificationListQuerySchema = z.object({
+  registrationNumber: RegistrationNumberSchema.optional().openapi({
+    param: { name: 'registrationNumber', in: 'query' },
+  }),
+  scope: ContentCheckScopeSchema.optional().openapi({ param: { name: 'scope', in: 'query' } }),
+  result: ContentCheckResultSchema.optional().openapi({ param: { name: 'result', in: 'query' } }),
+  stale: z
+    .enum(['current', 'stale', 'all'])
+    .default('current')
+    .openapi({ param: { name: 'stale', in: 'query' }, description: 'current=有効のみ, stale=失効のみ, all=両方' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .default(50)
+    .openapi({ param: { name: 'limit', in: 'query' } }),
+  offset: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(0)
+    .openapi({ param: { name: 'offset', in: 'query' } }),
+});
+
+export const ContentVerificationListResponseSchema = z
+  .object({ total: z.number().int(), items: z.array(ContentVerificationRecordSchema) })
+  .openapi('ContentVerificationListResponse');
+
+export const ContentVerificationCreateSchema = z
+  .object({
+    registrationNumber: RegistrationNumberSchema,
+    scope: ContentCheckScopeSchema,
+    result: ContentCheckResultSchema,
+    famicImportId: z.uuid().nullish(),
+    sourceUrl: z
+      .url({ protocol: /^https?$/ })
+      .max(2000)
+      .nullish(),
+    sourceSha256: z
+      .string()
+      .regex(/^[a-fA-F0-9]{64}$/, 'sha256 は16進64文字です')
+      .nullish(),
+    note: z.string().trim().max(2000).nullish(),
+  })
+  .openapi('ContentVerificationCreate');
+
+export const PipelineHealthSchema = z
+  .object({
+    checkedAt: z.string(),
+    collector: z.object({
+      lastRunAt: z.string().nullable(),
+      dueJobs: z.number().int(),
+      failingJobs: z.number().int(),
+    }),
+    review: z.object({
+      pendingCount: z.number().int(),
+      oldestPendingAt: z.string().nullable(),
+      oldestPendingAgeSeconds: z.number().int().nullable(),
+    }),
+    unverifiedOfficialPages: z
+      .number()
+      .int()
+      .openapi({ description: '公式ページが無く探索も未了の農薬数。一覧APIの20件上限は掛けない' }),
+    famic: z.object({
+      id: z.string().nullable(),
+      importedAt: z.string().nullable(),
+      sourceDate: z.string().nullable(),
+      fileName: z.string().nullable(),
+    }),
+    verification: ContentVerificationSummarySchema,
+  })
+  .openapi('PipelineHealth');
+
 // ---- 利用者の散布記録（匿名ログインを含む） ----
 
 const optionalText = (max: number) => z.string().trim().max(max).nullish();
@@ -514,6 +660,12 @@ export type PesticideAssets = z.infer<typeof PesticideAssetsSchema>;
 export type ReviewItem = z.infer<typeof ReviewItemSchema>;
 export type VerificationDetails = z.infer<typeof VerificationDetailsSchema>;
 export type CollectionStats = z.infer<typeof CollectionStatsSchema>;
+export type ContentCheckScope = z.infer<typeof ContentCheckScopeSchema>;
+export type ContentCheckResult = z.infer<typeof ContentCheckResultSchema>;
+export type FamicDataset = z.infer<typeof FamicDatasetSchema>;
+export type ContentVerificationSummary = z.infer<typeof ContentVerificationSummarySchema>;
+export type ContentVerificationRecord = z.infer<typeof ContentVerificationRecordSchema>;
+export type PipelineHealth = z.infer<typeof PipelineHealthSchema>;
 export type Me = z.infer<typeof MeSchema>;
 export type CropSeasonInput = z.infer<typeof CropSeasonInputSchema>;
 export type CropSeason = z.infer<typeof CropSeasonSchema>;
