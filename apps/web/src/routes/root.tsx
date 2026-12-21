@@ -1,5 +1,5 @@
 import { Link, Outlet } from '@tanstack/react-router';
-import { Sprout } from 'lucide-react';
+import markUrl from '@/assets/mark.svg';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { DatasetStamp } from '@/features/dataset/stamp';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -18,7 +18,7 @@ export function RootLayout() {
         <header className="border-b">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <Link to="/" className="flex shrink-0 items-center gap-2 font-semibold">
-              <Sprout className="size-5 text-emerald-600" />
+              <img src={markUrl} alt="" width={24} height={24} className="size-6" />
               農薬検索
             </Link>
             <nav className="order-last flex w-full flex-wrap gap-1 md:order-none md:w-auto">
